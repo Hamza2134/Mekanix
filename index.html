@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mekanix Task Force</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;500;800&display=swap');
+
+        :root {
+            --primary: #00d2ff;
+            --secondary: #3a7bd5;
+            --success: #00ff87;
+            --warning: #ffcc00;
+            --danger: #ff4b5c;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --text: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            overflow-x: hidden; color: var(--text); padding: 15px;
+        }
+
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .circles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: -1; }
+        .circles li { position: absolute; display: block; list-style: none; width: 20px; height: 20px; background: rgba(255, 255, 255, 0.15); animation: animate 25s linear infinite; bottom: -150px; border-radius: 50%; }
+        .circles li:nth-child(1) { left: 25%; width: 80px; height: 80px; animation-delay: 0s; }
+        .circles li:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; animation-duration: 12s; }
+        .circles li:nth-child(3) { left: 70%; width: 20px; height: 20px; animation-delay: 4s; }
+        @keyframes animate { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(-1000px) rotate(720deg); opacity: 0; } }
+
+        .container {
+            position: relative; background: var(--glass-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border); border-radius: 20px; padding: 30px 20px; width: 100%; max-width: 450px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37); transition: all 0.3s ease;
+        }
+        .container.wide { max-width: 600px; }
+
+        h1 { text-align: center; margin-bottom: 25px; font-weight: 800; font-size: 1.8rem; text-shadow: 0 0 10px rgba(0,210,255,0.5); }
+        input, select, textarea {
+            width: 100%; padding: 14px; margin-bottom: 12px; background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--glass-border); border-radius: 12px; color: white; outline: none; font-size: 1rem;
+        }
+        /* placeholders color */
+        ::placeholder { color: rgba(255,255,255,0.5); }
+
+        button {
+            width: 100%; padding: 14px; background: linear-gradient(90deg, var(--secondary), var(--primary));
+            border: none; border-radius: 12px; color: white; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.2s; margin-bottom: 10px;
+        }
+        button:active { transform: scale(0.98); }
+
+        .task-list { margin-top: 20px; max-height: 60vh; overflow-y: auto; }
+        .task-card {
+            background: rgba(0, 0, 0, 0.25); padding: 15px; border-radius: 12px; margin-bottom: 12px;
+            border-right: 4px solid var(--primary); display: flex; flex-direction: column; gap: 10px;
+            animation: slideIn 0.4s ease forwards; position: relative;
+        }
+        @media (min-width: 480px) { .task-card { flex-direction: row; justify-content: space-between; align-items: center; } }
+        .task-card.completed { border-right-color: var(--success); opacity: 0.8; background: rgba(0, 50, 20, 0.3); }
+        
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .task-info h3 { font-size: 1.1rem; margin-bottom: 5px; }
+        .task-info p { font-size: 0.9rem; color: #ddd; margin-bottom: 5px;}
+        .task-info .meta { font-size: 0.7rem; color: #aaa; display: block; margin-top: 5px; }
+        .task-info .note { background: rgba(255,255,255,0.1); padding: 5px; border-radius: 5px; font-size: 0.8rem; color: var(--success); margin-top: 5px; display: block;}
+
+        .actions { display: flex; gap: 8px; }
+        .actions button { padding: 8px 15px; font-size: 0.9rem; flex: 1; margin: 0; }
+        .btn-done { background: var(--success) !important; color: #05331b !important; }
+        .btn-undo { background: var(--warning) !important; color: #332b00 !important; }
+        .btn-delete { background: var(--danger) !important; }
+        .btn-settings { background: transparent !important; border: 1px solid var(--primary); margin-bottom: 10px; }
+        
+        .hidden { display: none !important; }
+        .error { color: var(--danger); text-align: center; margin-bottom: 10px; }
+        select option { background: #24243e; color: white; }
+
+        /* Modal Styling */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 100;
+            display: flex; justify-content: center; align-items: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: #24243e; padding: 20px; border-radius: 15px; width: 100%; max-width: 400px;
+            border: 1px solid var(--primary);
+        }
+        .close-btn { background: var(--danger); margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <ul class="circles"><li></li><li></li><li></li><li></li><li></li><li></li></ul>
+    
+    <div id="app" class="container">
+        <div id="login-section">
+            <h1>Mekanix Login</h1>
+            <div id="login-msg" class="error"></div>
+            <input type="text" id="username" placeholder="اسم المستخدم">
+            <input type="password" id="password" placeholder="كلمة المرور">
+            <button onclick="login()">دخول</button>
+        </div>
+
+        <div id="dashboard-section" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 id="welcome-text"></h2>
+                <button onclick="logout()" style="background:transparent; border:1px solid rgba(255,255,255,0.3); width:auto; padding:5px 15px; margin:0;">خروج</button>
+            </div>
+
+            <div id="admin-controls" class="hidden">
+                <button onclick="openTeamSettings()" class="btn-settings">⚙️ إعدادات وبيانات الفريق</button>
+                
+                <div style="background: rgba(255,255,255,0.05); padding:15px; border-radius:12px; margin-bottom:20px;">
+                    <h3 style="margin-bottom:10px; color:var(--primary);">+ مهمة جديدة</h3>
+                    <input type="text" id="task-title" placeholder="العنوان">
+                    <textarea id="task-desc" placeholder="التفاصيل..." rows="2"></textarea>
+                    <select id="task-assignee">
+                        <option value="hashem">هاشم</option>
+                        <option value="omar">عمر</option>
+                    </select>
+                    <button onclick="addTaskToDB()">إرسال وإبلاغ</button>
+                </div>
+            </div>
+
+            <h3 style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">قائمة المهام</h3>
+            <div id="loader" style="text-align:center; margin-top:20px;">جاري الاتصال...</div>
+            <div id="task-list" class="task-list hidden"></div>
+        </div>
+    </div>
+
+    <div id="team-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3 style="text-align:center; margin-bottom:15px;">بيانات الفريق (Mekanix)</h3>
+            
+            <h4 style="color:var(--primary)">هاشم</h4>
+            <input type="text" id="hashem-phone" placeholder="رقم هاتف هاشم">
+            <input type="text" id="hashem-email" placeholder="إيميل هاشم">
+            
+            <hr style="border-color:rgba(255,255,255,0.1); margin:10px 0;">
+
+            <h4 style="color:var(--primary)">عمر</h4>
+            <input type="text" id="omar-phone" placeholder="رقم هاتف عمر">
+            <input type="text" id="omar-email" placeholder="إيميل عمر">
+
+            <button onclick="saveTeamSettings()">حفظ التغييرات</button>
+            <button onclick="closeTeamSettings()" class="close-btn">إغلاق</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, push, onValue, update, remove, set, get } 
+        from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyA8HcA_rMc2hpRCfGW1oT1H9azbxe_A41E",
+          authDomain: "tasks-4889f.firebaseapp.com",
+          projectId: "tasks-4889f",
+          storageBucket: "tasks-4889f.firebasestorage.app",
+          messagingSenderId: "347647973114",
+          appId: "1:347647973114:web:8c2c6989297205502fdb43",
+          measurementId: "G-ZL703FJ5C8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // تهيئة EmailJS
+        (function() {
+            // استبدل هذا بمفتاحك العام من EmailJS
+            emailjs.init("YOUR_PUBLIC_KEY_HERE");
+        })();
+
+        // بيانات الدخول الثابتة
+        window.USERS = {
+            'Hamza': { pass: 'Hamza123qwe', role: 'admin', name: 'حمزة' },
+            'hashem': { pass: '#qwe', role: 'user', name: 'هاشم' },
+            'omar': { pass: '#asd', role: 'user', name: 'عمر' }
+        };
+
+        window.currentUser = null;
+        let teamData = { hashem: {}, omar: {} };
+
+        window.login = function() {
+            const userIn = document.getElementById('username').value.trim();
+            const passIn = document.getElementById('password').value;
+            const msg = document.getElementById('login-msg');
+
+            if (window.USERS[userIn] && window.USERS[userIn].pass === passIn) {
+                window.currentUser = { username: userIn, ...window.USERS[userIn] };
+                msg.innerText = '';
+                showDashboard();
+            } else {
+                msg.innerText = 'خطأ في الاسم أو كلمة المرور';
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('welcome-text').innerText = `أهلاً، ${window.currentUser.name}`;
+
+            if (window.currentUser.role === 'admin') {
+                document.querySelector('.container').classList.add('wide');
+                document.getElementById('admin-controls').classList.remove('hidden');
+                // جلب بيانات الفريق
+                fetchTeamSettings();
+            }
+            listenToTasks();
+        }
+
+        function fetchTeamSettings() {
+            const teamRef = ref(db, 'team_info');
+            onValue(teamRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    teamData = data;
+                    // تعبئة الحقول إذا كانت النافذة مفتوحة
+                    if(data.hashem) {
+                        document.getElementById('hashem-phone').value = data.hashem.phone || '';
+                        document.getElementById('hashem-email').value = data.hashem.email || '';
+                    }
+                    if(data.omar) {
+                        document.getElementById('omar-phone').value = data.omar.phone || '';
+                        document.getElementById('omar-email').value = data.omar.email || '';
+                    }
+                }
+            });
+        }
+
+        function listenToTasks() {
+            const tasksRef = ref(db, 'tasks');
+            onValue(tasksRef, (snapshot) => {
+                document.getElementById('loader').classList.add('hidden');
+                const listDiv = document.getElementById('task-list');
+                listDiv.classList.remove('hidden');
+                listDiv.innerHTML = '';
+                
+                const data = snapshot.val();
+                if (!data) {
+                    listDiv.innerHTML = '<p style="text-align:center; color:#aaa;">لا توجد مهام.</p>';
+                    return;
+                }
+
+                const tasksArray = Object.entries(data).map(([key, value]) => ({ id: key, ...value }));
+                tasksArray.sort((a, b) => b.timestamp - a.timestamp); // الأحدث أولاً
+
+                tasksArray.forEach(task => {
+                    if (window.currentUser.role !== 'admin' && task.assignee !== window.currentUser.username) return;
+
+                    const div = document.createElement('div');
+                    div.className = `task-card ${task.completed ? 'completed' : ''}`;
+                    
+                    // تنسيق التواريخ
+                    const createDate = new Date(task.timestamp).toLocaleString('ar-JO');
+                    const completeDate = task.completedAt ? new Date(task.completedAt).toLocaleString('ar-JO') : '';
+
+                    let buttonsHtml = '';
+                    if (window.currentUser.role === 'admin') {
+                        buttonsHtml = `<button class="btn-delete" onclick="window.deleteTask('${task.id}')">حذف</button>`;
+                    } else {
+                        if (task.completed) {
+                            buttonsHtml = `<button class="btn-undo" onclick="window.toggleTask('${task.id}', false)">تراجع</button>`;
+                        } else {
+                            buttonsHtml = `<button class="btn-done" onclick="window.toggleTask('${task.id}', true)">إنجاز ✔</button>`;
+                        }
+                    }
+
+                    const assigneeName = window.USERS[task.assignee] ? window.USERS[task.assignee].name : task.assignee;
+                    
+                    let detailsHtml = '';
+                    if(task.completed && task.completionNote) {
+                        detailsHtml = `<span class="note">📝 ملاحظات الإنجاز: ${task.completionNote}</span>`;
+                    }
+
+                    div.innerHTML = `
+                        <div class="task-info" style="width:100%">
+                            <h3>${task.title}</h3>
+                            <p>${task.desc || 'بدون وصف'}</p>
+                            <span class="meta">📅 الإضافة: ${createDate}</span>
+                            ${task.completed ? `<span class="meta" style="color:var(--success)">✅ تم الإنجاز: ${completeDate}</span>` : ''}
+                            ${window.currentUser.role === 'admin' ? `<span class="assignee">👤 إلى: ${assigneeName}</span>` : ''}
+                            ${detailsHtml}
+                        </div>
+                        <div class="actions" style="min-width:100px">${buttonsHtml}</div>
+                    `;
+                    listDiv.appendChild(div);
+                });
+            });
+        }
+
+        // --- وظائف الإدارة ---
+        
+        window.openTeamSettings = function() {
+            document.getElementById('team-modal').classList.remove('hidden');
+        }
+        window.closeTeamSettings = function() {
+            document.getElementById('team-modal').classList.add('hidden');
+        }
+
+        window.saveTeamSettings = function() {
+            const data = {
+                hashem: {
+                    phone: document.getElementById('hashem-phone').value,
+                    email: document.getElementById('hashem-email').value
+                },
+                omar: {
+                    phone: document.getElementById('omar-phone').value,
+                    email: document.getElementById('omar-email').value
+                }
+            };
+            set(ref(db, 'team_info'), data)
+                .then(() => alert('تم حفظ بيانات الفريق بنجاح'))
+                .catch((e) => alert('خطأ: ' + e.message));
+        }
+
+        // --- وظائف المهام ---
+
+        window.addTaskToDB = function() {
+            const title = document.getElementById('task-title').value;
+            const desc = document.getElementById('task-desc').value;
+            const assignee = document.getElementById('task-assignee').value;
+
+            if (!title) return alert('اكتب العنوان');
+
+            push(ref(db, 'tasks'), {
+                title, desc, assignee, 
+                completed: false, 
+                timestamp: Date.now()
+            }).then(() => {
+                // إرسال الإشعار بعد الحفظ في القاعدة
+                sendNotification(assignee, title);
+            });
+
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-desc').value = '';
+        }
+
+        window.toggleTask = function(taskId, status) {
+            let updates = { completed: status };
+            
+            if (status === true) {
+                // عند الإنجاز، نطلب ملاحظات
+                let note = prompt("ممتاز! هل تريد إضافة تفاصيل أو ملاحظات حول الإنجاز؟");
+                updates.completionNote = note || "تم الإنجاز بدون ملاحظات إضافية";
+                updates.completedAt = Date.now();
+            } else {
+                // عند التراجع، نحذف الملاحظات والتاريخ
+                updates.completionNote = null;
+                updates.completedAt = null;
+            }
+
+            update(ref(db, 'tasks/' + taskId), updates);
+        }
+
+        window.deleteTask = function(taskId) {
+            if(confirm('حذف المهمة؟')) remove(ref(db, 'tasks/' + taskId));
+        }
+
+        window.logout = function() { location.reload(); }
+
+        // --- نظام الإشعارات ---
+        function sendNotification(assigneeKey, taskTitle) {
+            // جلب بيانات الموظف من القاعدة المحفوظة محلياً
+            const userInfo = teamData[assigneeKey]; 
+            const userName = window.USERS[assigneeKey].name;
+
+            if(!userInfo) {
+                console.log("لم يتم تحديد بيانات اتصال لهذا المستخدم");
+                return;
+            }
+
+            // 1. محاكاة إرسال SMS (لأنها تتطلب backend مدفوع)
+            if(userInfo.phone) {
+                console.log(`[SMS MOCK] To: ${userInfo.phone} | Msg: Mekanix Alert: New task assigned "${taskTitle}"`);
+                // alert(`تم إرسال SMS محاكاة إلى ${userInfo.phone}`); 
+            }
+
+            // 2. إرسال إيميل باستخدام EmailJS
+            if(userInfo.email) {
+                const emailParams = {
+                    to_name: userName,
+                    to_email: userInfo.email,
+                    task_title: taskTitle,
+                    company: "Mekanix"
+                };
+                
+                // قم بتفعيل الكود أدناه بعد وضع مفاتيحك
+                /*
+                emailjs.send('YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', emailParams)
+                    .then(function(response) {
+                       console.log('SUCCESS EMAIL!', response.status, response.text);
+                    }, function(error) {
+                       console.log('FAILED EMAIL...', error);
+                    });
+                */
+                console.log(`[Email Trigger] Sending to ${userInfo.email}... (Requires EmailJS Config)`);
+            }
+        }
+    </script>
+</body>
+</html>
